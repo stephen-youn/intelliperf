@@ -88,11 +88,17 @@ def intelliperf_parser():
 	optional_args.add_argument(
 		"-f",
 		"--formula",
-		choices=["bankConflict", "memoryAccess", "atomicContention", "diagnoseOnly"],
+		choices=[
+			"bankConflict",
+			"memoryAccess",
+			"atomicContention",
+			"diagnoseOnly",
+			"swizzling",
+		],
 		default="diagnoseOnly",
 		metavar="",
 		type=str,
-		help="Specify the formula to use for optimization.\nAvailable options: bankConflict, memoryAccess, atomicContention, diagnoseOnly (default: diagnoseOnly)",
+		help="Specify the formula to use for optimization.\nAvailable options: bankConflict, memoryAccess, atomicContention, diagnoseOnly, swizzling (default: diagnoseOnly)",
 	)
 	optional_args.add_argument(
 		"--top_n",
@@ -221,24 +227,30 @@ def main():
 		from intelliperf.formulas.atomic_contention import atomic_contention
 
 		formula = atomic_contention
+	elif args.formula == "swizzling":
+		from intelliperf.formulas.swizzling import swizzling
+
+		formula = swizzling
 	else:
 		logging.error(f"Invalid formula specified. {args.formula} is not supported.")
 		import sys
 
 		sys.exit(1)
 
-	optimizer = formula(
-		name=generated_name,
-		build_command=args.build_command,
-		instrument_command=args.instrument_command,
-		project_directory=args.project_directory,
-		app_cmd=args.remaining,
-		top_n=args.top_n,
-		model=args.model,
-		provider=args.provider,
-		in_place=args.in_place,
-		unittest_command=args.unittest_command,
-	)
+	optimizer_args = {
+		"name": generated_name,
+		"build_command": args.build_command,
+		"instrument_command": args.instrument_command,
+		"project_directory": args.project_directory,
+		"app_cmd": args.remaining,
+		"top_n": args.top_n,
+		"model": args.model,
+		"provider": args.provider,
+		"in_place": args.in_place,
+		"unittest_command": args.unittest_command,
+	}
+
+	optimizer = formula(**optimizer_args)
 
 	# Helper function to flush logs if tracing is enabled
 	def flush_logs_if_enabled():
